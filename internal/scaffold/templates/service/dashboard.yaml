@@ -1,0 +1,43 @@
+# Picked up by the Grafana sidecar of kube-prometheus-stack (label grafana_dashboard).
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: [[.Name]]-dashboard
+  labels:
+    grafana_dashboard: "1"
+data:
+  [[.Name]].json: |
+    {
+      "title": "[[.Name]]",
+      "uid": "svc-[[.Name]]",
+      "schemaVersion": 39,
+      "time": {"from": "now-6h", "to": "now"},
+      "refresh": "1m",
+      "tags": ["service", "[[.Name]]"],
+      "templating": {"list": [
+        {"name": "datasource", "type": "datasource", "query": "prometheus"}
+      ]},
+      "panels": [
+        {"id": 1, "type": "timeseries", "title": "Requests/s", "gridPos": {"x": 0, "y": 0, "w": 8, "h": 8},
+         "datasource": {"uid": "${datasource}"},
+         "targets": [{"expr": "sum by (code) (rate(http_requests_total{namespace=\"[[.Namespace]]\", service=\"[[.Name]]\"}[5m]))", "legendFormat": "{{code}}"}]},
+        {"id": 2, "type": "timeseries", "title": "5xx ratio", "gridPos": {"x": 8, "y": 0, "w": 8, "h": 8},
+         "datasource": {"uid": "${datasource}"}, "fieldConfig": {"defaults": {"unit": "percentunit"}},
+         "targets": [{"expr": "sum(rate(http_requests_total{namespace=\"[[.Namespace]]\", service=\"[[.Name]]\", code=~\"5..\"}[5m])) / sum(rate(http_requests_total{namespace=\"[[.Namespace]]\", service=\"[[.Name]]\"}[5m]))"}]},
+        {"id": 3, "type": "timeseries", "title": "Latency p95", "gridPos": {"x": 16, "y": 0, "w": 8, "h": 8},
+         "datasource": {"uid": "${datasource}"}, "fieldConfig": {"defaults": {"unit": "s"}},
+         "targets": [{"expr": "histogram_quantile(0.95, sum by (le) (rate(http_request_duration_seconds_bucket{namespace=\"[[.Namespace]]\", service=\"[[.Name]]\"}[5m])))"}]},
+        {"id": 4, "type": "timeseries", "title": "CPU (cores)", "gridPos": {"x": 0, "y": 8, "w": 8, "h": 8},
+         "datasource": {"uid": "${datasource}"},
+         "targets": [{"expr": "sum by (pod) (rate(container_cpu_usage_seconds_total{namespace=\"[[.Namespace]]\", container=\"[[.Name]]\"}[5m]))", "legendFormat": "{{pod}}"}]},
+        {"id": 5, "type": "timeseries", "title": "Memory vs limit", "gridPos": {"x": 8, "y": 8, "w": 8, "h": 8},
+         "datasource": {"uid": "${datasource}"}, "fieldConfig": {"defaults": {"unit": "bytes"}},
+         "targets": [
+           {"expr": "max by (pod) (container_memory_working_set_bytes{namespace=\"[[.Namespace]]\", container=\"[[.Name]]\"})", "legendFormat": "{{pod}}"},
+           {"expr": "max(kube_pod_container_resource_limits{namespace=\"[[.Namespace]]\", container=\"[[.Name]]\", resource=\"memory\"})", "legendFormat": "limit"}
+         ]},
+        {"id": 6, "type": "timeseries", "title": "Restarts (15m)", "gridPos": {"x": 16, "y": 8, "w": 8, "h": 8},
+         "datasource": {"uid": "${datasource}"},
+         "targets": [{"expr": "sum by (pod) (increase(kube_pod_container_status_restarts_total{namespace=\"[[.Namespace]]\", container=\"[[.Name]]\"}[15m]))", "legendFormat": "{{pod}}"}]}
+      ]
+    }

@@ -1,0 +1,27 @@
+# Ingress to [[.Name]] only from its own namespace[[if .Host]], the Gateway's namespace[[end]][[if .Metrics]] and Prometheus[[end]].
+# Egress is not restricted here; add an egress policy once the dependencies are known.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: [[.Name]]
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: [[.Name]]
+  policyTypes: ["Ingress"]
+  ingress:
+    - from:
+        - podSelector: {}
+[[- if .Host]]
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: [[gw .Gateway 0]]
+[[- end]]
+[[- if .Metrics]]
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: [[.MonitoringNS]]
+[[- end]]
+      ports:
+        - port: http
+          protocol: TCP

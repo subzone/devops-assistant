@@ -10,7 +10,7 @@
       "name": "devops-assistant",
       "source": "./",
       "description": "GitOps-first DevOps for Kubernetes, six clouds and on-prem: a live k8s pane, RCA and incidents, read-only security, inventory and cost analysis, infrastructure design, validation, a destructive-action lock and secret redaction.",
-      "version": "0.6.1"
+      "version": "0.7.0"
     }
   ]
 }

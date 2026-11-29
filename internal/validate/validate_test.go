@@ -27,7 +27,7 @@ func TestPlainSecretFails(t *testing.T) {
 }
 
 func TestCleanManifestPasses(t *testing.T) {
-	p := write(t, `apiVersion: external-secrets.io/v1beta1
+	p := write(t, `apiVersion: external-secrets.io/v1
 kind: ExternalSecret
 metadata:
   name: db

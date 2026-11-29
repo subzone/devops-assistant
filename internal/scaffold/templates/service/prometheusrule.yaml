@@ -1,0 +1,54 @@
+# Alerts for [[.Name]]. Runbook: docs/runbooks/[[.Name]].md
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: [[.Name]]
+spec:
+  groups:
+    - name: [[.Name]]
+      rules:
+        - alert: [[.Name]]-crashlooping
+          expr: increase(kube_pod_container_status_restarts_total{namespace="[[.Namespace]]", container="[[.Name]]"}[15m]) > 3
+          for: 5m
+          labels:
+            severity: warning
+            service: [[.Name]]
+          annotations:
+            summary: "[[.Name]] pod {{ $labels.pod }} restarted more than 3 times in 15 minutes"
+            runbook: docs/runbooks/[[.Name]].md#crashloop[[if runbookURL .RepoURL]]
+            runbook_url: [[runbookURL .RepoURL]]/docs/runbooks/[[.Name]].md#crashloop[[end]]
+        - alert: [[.Name]]-replicas-unavailable
+          expr: kube_deployment_status_replicas_unavailable{namespace="[[.Namespace]]", deployment="[[.Name]]"} > 0
+          for: 10m
+          labels:
+            severity: warning
+            service: [[.Name]]
+          annotations:
+            summary: "[[.Name]] has {{ $value }} unavailable replica(s) for 10 minutes"
+            runbook: docs/runbooks/[[.Name]].md#replicas-unavailable[[if runbookURL .RepoURL]]
+            runbook_url: [[runbookURL .RepoURL]]/docs/runbooks/[[.Name]].md#replicas-unavailable[[end]]
+        - alert: [[.Name]]-memory-near-limit
+          expr: |
+            max by (pod) (container_memory_working_set_bytes{namespace="[[.Namespace]]", container="[[.Name]]"})
+              / max by (pod) (kube_pod_container_resource_limits{namespace="[[.Namespace]]", container="[[.Name]]", resource="memory"}) > 0.9
+          for: 15m
+          labels:
+            severity: warning
+            service: [[.Name]]
+          annotations:
+            summary: "[[.Name]] pod {{ $labels.pod }} uses over 90% of its memory limit"
+            runbook: docs/runbooks/[[.Name]].md#memory[[if runbookURL .RepoURL]]
+            runbook_url: [[runbookURL .RepoURL]]/docs/runbooks/[[.Name]].md#memory[[end]]
+        # Assumes http_requests_total with a code label; rename to the service's metric.
+        - alert: [[.Name]]-high-error-rate
+          expr: |
+            sum(rate(http_requests_total{namespace="[[.Namespace]]", service="[[.Name]]", code=~"5.."}[5m]))
+              / sum(rate(http_requests_total{namespace="[[.Namespace]]", service="[[.Name]]"}[5m])) > 0.05
+          for: 10m
+          labels:
+            severity: critical
+            service: [[.Name]]
+          annotations:
+            summary: "[[.Name]] answers more than 5% of requests with 5xx"
+            runbook: docs/runbooks/[[.Name]].md#errors[[if runbookURL .RepoURL]]
+            runbook_url: [[runbookURL .RepoURL]]/docs/runbooks/[[.Name]].md#errors[[end]]

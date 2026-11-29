@@ -40,6 +40,12 @@ The k8s pane's unlock has the same same-user limit. `k8sh grant-from-ui` can't t
 - **Known limit:** commands run over `ssh <host> '…'` are matched only for the tools above; a general shell on a remote host is not classified. Use read-only identities ([docs/rbac/cloud-readonly.md](docs/rbac/cloud-readonly.md)): vSphere Read-only, Proxmox PVEAuditor, an Ansible user without sudo, AWS SecurityAudit/ViewOnlyAccess, Azure Reader/Security Reader, GCP viewer roles.
 - Raw results stay in a temp directory outside the repo; reports never include secret values or key material.
 
+### Scaffolding (golden paths)
+- **New files only, inside the working directory.** The `scaffold` tool resolves the target against the MCP server's working directory (symlinks included) and refuses anything outside it. It opens each file with create-exclusive, so an existing file is never overwritten and comes back as `skipped`. Every write is in the audit log. `write: false` (the default) only returns the files.
+- **Parameters can't inject YAML or paths.** Names, envs, namespaces and directories are checked against strict patterns (DNS labels, relative paths without `..`); image, tag, host, URL and secret key are pattern-checked too; `latest` and tagged or digested images are refused.
+- **What it generates follows the rules:** no `Secret` with data (an `ExternalSecret` reference only), `prune: false`, no Argo CD resources finalizer, hardened pod security. CI uses keyless signing and actions pinned by commit; no long-lived keys are written into a workflow.
+- Nothing is applied: the files go through validation and a PR like any other change.
+
 ### Getting the binary and other tools
 - **Release download.** When no k8sh binary is present and Go isn't installed, `bin/k8sh-launch` downloads `k8sh-<os>-<arch>` for the plugin's version from this repository's GitHub Releases and installs it only if its SHA256 matches the release's `SHA256SUMS`; otherwise it refuses and the guard keeps failing closed. Both files come from the same release, so the check catches corruption and truncation, not a compromised release. Never inside the guard hook. `K8SH_NO_DOWNLOAD=1` turns it off; then build from source (`go build ./cmd/k8sh`) or place a binary you verified yourself.
 - **`k8sh doctor` only looks** (PATH lookups and version flags). Installing happens in `/devops-assistant:setup`, only for groups you pick, one command at a time after you confirm, from package managers (Homebrew, apt, pipx, `go install`) or the official docs; never `curl | sh`, never `sudo` on your behalf.

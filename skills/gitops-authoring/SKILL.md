@@ -22,7 +22,7 @@ policies/                        Kyverno policies (used by validate_manifests)
 
 ## Secrets — ExternalSecret only
 ```yaml
-apiVersion: external-secrets.io/v1beta1
+apiVersion: external-secrets.io/v1
 kind: ExternalSecret
 metadata:
   name: <app>-db
@@ -52,6 +52,9 @@ spec:
     syncOptions: [CreateNamespace=false, PrunePropagationPolicy=foreground]
 ```
 Prune stays `false`: removing resources needs a user grant (`sync-prune`).
+
+## New services
+Don't hand-write a new app: use the `scaffold` tool (`kind: service`, see the `golden-path` skill). It renders this layout with these defaults and passes validation.
 
 ## Flow
 branch → edit → `validate_manifests` (fix until required stages pass) → show diff (flag deletions) → commit → ask before push/PR.

@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.7.0 — 2026-11-29
+**Golden paths**
+- `k8sh scaffold` and the `scaffold` MCP tool render fixed templates:
+  - `service`: Kustomize base and overlays per env, an Argo CD Application per env with prune off, HPA, PDB, NetworkPolicy, and optionally an ExternalSecret, a Gateway API HTTPRoute, a ServiceMonitor, a PrometheusRule and a Grafana dashboard; plus a runbook and a Backstage entry.
+  - `ci`: GitHub Actions that build, scan with Trivy, push, write an SBOM, sign keyless with cosign, and open a PR pinning the digest.
+  - `promote`: a workflow that promotes the image to the next environment as a PR.
+  - `repo`: Renovate, pre-commit, CODEOWNERS, a PR template and a validate workflow.
+
+  It writes new files inside the working directory only, never overwrites, and audits every write. The rendered overlays pass kustomize, kubeconform (strict, CRD schemas), kube-linter and the k8sh pipeline. Actions are pinned by commit SHA.
+- New commands `/devops-assistant:new-service` and `/devops-assistant:promote` (with a health check of the source env), and a new `golden-path` skill.
+- Fixed: the `gitops-authoring` skill used `external-secrets.io/v1beta1`, which current External Secrets Operator no longer serves; it is `v1` now.
+- Roadmap: golden-path follow-ups (platform add-ons, landing zones, more CI systems), scheduled reports and drift (0.8), compliance and secrets lifecycle.
+
 ## 0.6.1 — 2026-11-28
 **Analysis, dependencies and docs**
 - New read-only analysis skills, agents and commands: `cloud-security` (`/infra-security`: Prowler, Security Hub/Defender/SCC, quick checks for six clouds, cluster checks), `cloud-inventory` (`/infra-inventory`: one table across clouds matched with clusters and Git: orphans, untagged, click-ops), `k8s-cost` (`/k8s-costs`: OpenCost/Kubecost or an estimate, idle, rightsizing), `onprem-ops` (`/onprem`: vSphere, Proxmox, KVM, bare metal: capacity, N+1, health, end-of-life).

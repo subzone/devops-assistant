@@ -1,0 +1,33 @@
+# Argo CD Application for [[.Name]] in [[.Env]]. Prune is off: removing resources needs a user grant at sync time.
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: [[.Name]]-[[.Env]]
+  namespace: argocd
+  labels:
+    app.kubernetes.io/name: [[.Name]]
+    environment: [[.Env]]
+spec:
+  project: [[.Project]]
+  source:
+    repoURL: [[if .RepoURL]][[.RepoURL]][[else]]REPLACE_WITH_GITOPS_REPO_URL[[end]]
+    targetRevision: main
+    path: [[.AppsDir]]/[[.Name]]/overlays/[[.Env]]
+  destination:
+    name: [[.Cluster]]
+    namespace: [[.Namespace]]
+  revisionHistoryLimit: 10
+  syncPolicy:
+    automated:
+      prune: false
+      selfHeal: true
+    syncOptions:
+      - CreateNamespace=false
+      - PrunePropagationPolicy=foreground
+      - ApplyOutOfSyncOnly=true
+    retry:
+      limit: 3
+      backoff:
+        duration: 10s
+        factor: 2
+        maxDuration: 2m

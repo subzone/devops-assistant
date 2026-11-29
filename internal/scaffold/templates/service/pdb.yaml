@@ -1,0 +1,12 @@
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: [[.Name]]
+spec:
+  # maxUnavailable (not minAvailable) so a single-replica dev env can still drain nodes.
+  maxUnavailable: 1
+  # Pods that are not Ready can always be evicted, so a crashlooping pod never blocks a drain.
+  unhealthyPodEvictionPolicy: AlwaysAllow
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: [[.Name]]

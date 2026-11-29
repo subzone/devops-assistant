@@ -8,6 +8,7 @@ A Claude Code plugin for DevOps work on Kubernetes, six clouds and on-prem — *
 | **Diagnose** | Ranked RCA with history ("since when?"), background monitoring with alerts, incidents with timelines and postmortem drafts. |
 | **Analyse** | Read-only security, inventory and cost reviews across AWS, Azure, GCP, Hetzner, DigitalOcean, Alibaba, your clusters and on-prem (vSphere, Proxmox, KVM, bare metal). |
 | **Design** | Infrastructure and network designs with diagrams as code and a Well-Architected review, turned into validated Terraform/OpenTofu or Crossplane. |
+| **Create** | New services from fixed templates: manifests per environment, Argo CD apps, alerts, dashboard, runbook; a signed and scanned CI pipeline; promotion between environments as PRs; Renovate and pre-commit. |
 | **Change** | Only through Git → PR → Argo CD, after a validation pipeline (render, secrets, schema, lint, policy, security, cost). |
 | **Stay safe** | A guard hook blocks destructive and secret-reading commands. Destructive actions need a single-use, exact-scope, ≤15-minute grant that **you** issue. Secrets are redacted everywhere. |
 
@@ -39,6 +40,8 @@ Coming from `k8s-handler` (renamed in 0.5.0)? Reinstall once: `/plugin uninstall
 | `/devops-assistant:onprem …` | vSphere/Proxmox/KVM/bare-metal inventory, capacity, end-of-life |
 | `/devops-assistant:infra-logs …` | cloud or cluster log search around an incident |
 | `/devops-assistant:infra-design <system>` | design + diagrams + validated IaC + WAF review ([design](docs/design.md)) |
+| `/devops-assistant:new-service <name image …>` | a new service from the golden-path templates, plus CI and promotion, as a PR ([golden paths](docs/golden-path.md)) |
+| `/devops-assistant:promote <service> <from> <to>` | move one environment's image (tag and digest) to the next as a PR, after a health check |
 | `/devops-assistant:deploy <change>` | GitOps change: branch → edit → validate → diff → PR ([GitOps](docs/gitops.md)) |
 | `/devops-assistant:validate <path> [context]` | run the validation pipeline |
 | `/devops-assistant:unlock …` | print the `k8sh unlock` command for **you** to run |
@@ -46,7 +49,7 @@ Coming from `k8s-handler` (renamed in 0.5.0)? Reinstall once: `/plugin uninstall
 | `/devops-assistant:explain [question]` | explain what you sent from the standalone TUI |
 | `/devops-assistant:setup` | binary, tools, tiers, settings, observability, RBAC |
 
-Skills load on their own when a request fits: `k8s-safety`, `rca-runbook`, `gitops-authoring`, `iac-terraform`, `iac-crossplane`, `infra-design`, `cloud-ops`, `cloud-security`, `cloud-inventory`, `k8s-cost`, `onprem-ops`. Agents: `rca-investigator`, `manifest-validator`, `infra-architect`, `cloud-cost-analyst`, `security-auditor`, `inventory-analyst`.
+Skills load on their own when a request fits: `k8s-safety`, `rca-runbook`, `gitops-authoring`, `golden-path`, `iac-terraform`, `iac-crossplane`, `infra-design`, `cloud-ops`, `cloud-security`, `cloud-inventory`, `k8s-cost`, `onprem-ops`. Agents: `rca-investigator`, `manifest-validator`, `infra-architect`, `cloud-cost-analyst`, `security-auditor`, `inventory-analyst`.
 
 ## How safe is it?
 
@@ -64,6 +67,7 @@ The full model, including its known limits: [SECURITY.md](SECURITY.md). Read-onl
 ## MCP tools
 
 - **Read:** `k8s_contexts`, `k8s_get`, `k8s_describe`, `k8s_events`, `k8s_logs`, `argo_apps`, `argo_app_tree`, `rca_collect`, `rca_history`, `fleet_status`, `security_overview`, `incident_list`, `validate_manifests`, `lock_status`, `doctor`, `tui_focus`
+- **Write files** (new files inside the working directory only, never overwriting): `scaffold`
 - **Local records** (this machine only, never a cluster): `incident_open`, `incident_note`, `incident_status`
 - **Locked:** `destructive_delete`, `destructive_scale_zero`
 
@@ -78,6 +82,7 @@ Prometheus and Grafana work through their own MCP servers next to this one: [doc
 | [k8s pane](docs/k8s-pane.md) | tabs, monitoring, incidents, unlock, Steve's voice and ears |
 | [Analysis](docs/analysis.md) | security, inventory, cost and on-prem reviews |
 | [Design](docs/design.md) | infrastructure design, diagrams, where to see them |
+| [Golden paths](docs/golden-path.md) | `k8sh scaffold`: new services, CI, promotion, repo hygiene |
 | [GitOps and validation](docs/gitops.md) | the change path, the validation pipeline, CI, IaC reconciliation |
 | [Observability](docs/observability.md) | Grafana and Prometheus MCP |
 | [CLI reference](docs/cli.md) | every `k8sh` command |
@@ -93,6 +98,7 @@ internal/kube        kubectl wrapper, Argo CD, RCA, fleet, security checks
 internal/history     RCA history (~/.k8sh/rca-history.json)
 internal/incident    incidents (~/.k8sh/incidents.json)
 internal/doctor      which tools each feature can use, install plans
+internal/scaffold    golden-path templates (templates/: service, ci, promote, repo)
 internal/validate    validation pipeline (Kubernetes, Terraform, Crossplane)
 internal/mcp         stdio MCP server + tools
 internal/tui         standalone terminal UI (fallback for hosts without mods)

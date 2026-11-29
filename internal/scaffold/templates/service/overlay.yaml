@@ -1,0 +1,35 @@
+# [[.Env]] environment of [[.Name]].[[if .Prod]] Production: changes here go through review like any other.[[end]]
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: [[.Namespace]]
+resources:
+  - ../../base
+labels:
+  - pairs:
+      app.kubernetes.io/instance: [[.Name]]-[[.Env]]
+      environment: [[.Env]]
+    includeSelectors: false
+# CI pins the image here (tag and digest)[[if eq .EnvIndex 0]] on every build of main[[else]] through promotion from the previous environment[[end]].
+images:
+  - name: [[.Image]]
+    newTag: "[[.Tag]]"
+patches:
+  - target:
+      kind: HorizontalPodAutoscaler
+      name: [[.Name]]
+    patch: |-
+      - op: replace
+        path: /spec/minReplicas
+        value: [[.MinR]]
+      - op: replace
+        path: /spec/maxReplicas
+        value: [[.MaxR]]
+[[- if and .Host (ne .EnvHost .Host)]]
+  - target:
+      kind: HTTPRoute
+      name: [[.Name]]
+    patch: |-
+      - op: replace
+        path: /spec/hostnames/0
+        value: [[.EnvHost]]
+[[- end]]

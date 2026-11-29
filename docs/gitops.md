@@ -13,6 +13,8 @@ Every change to a cluster or a cloud goes **Git → PR → Argo CD (or the IaC p
 5. Shows the diff and calls out anything that deletes or prunes. That needs a grant at sync time.
 6. Commits, then asks before pushing and opening the PR.
 
+New services start from templates instead: `/devops-assistant:new-service` (see [Golden paths](golden-path.md)) writes the base, overlays and Argo CD apps, then follows the same branch → validate → PR steps. Image changes between environments go through `/devops-assistant:promote`.
+
 RCA, analysis and design results come back the same way: as a file and a diff for this flow.
 
 ## The validation pipeline
@@ -29,7 +31,7 @@ A stage whose tool is missing is *skipped* (see [Dependencies](dependencies.md))
 ```bash
 k8sh validate apps/payments/overlays/prod --strict
 ```
-Exits 1 when a required stage fails. With `--strict`, missing scanners count as failures. This repository's own CI (`.github/workflows/ci.yml`) runs gofmt, vet, race tests, a cross-compile and gitleaks.
+Exits 1 when a required stage fails. With `--strict`, missing scanners count as failures. `k8sh scaffold repo` writes a `validate.yml` workflow that does this for every overlay a PR changes, and `k8sh scaffold ci` a build pipeline (scan, SBOM, keyless signing, digest-pinning PR). This repository's own CI (`.github/workflows/ci.yml`) runs gofmt, vet, race tests, a cross-compile and gitleaks.
 
 ## Infrastructure reconciliation
 - **Crossplane** objects are synced by Argo CD like any manifest (AWS, Azure, GCP providers; `provider-terraform` `Workspace`s for Hetzner, DigitalOcean, Alibaba or existing modules). `deletionPolicy: Orphan` for prod.

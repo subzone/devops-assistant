@@ -1,0 +1,29 @@
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "extends": ["config:recommended", "helpers:pinGitHubActionDigests"],
+  "argocd": {
+    "managerFilePatterns": ["/^[[.ClustersDir]]/.+\\.ya?ml$/"]
+  },
+  "kubernetes": {
+    "managerFilePatterns": ["/^[[.AppsDir]]/.+\\.ya?ml$/", "/^platform/.+\\.ya?ml$/"]
+  },
+  "packageRules": [
+    {
+      "description": "Service images are pinned by CI and promoted by PR, not by Renovate",
+      "matchManagers": ["kustomize", "kubernetes"],
+      "matchFileNames": ["[[.AppsDir]]/*/base/**", "[[.AppsDir]]/*/overlays/**"],
+      "enabled": false
+    },
+    {
+      "description": "Major updates wait for approval on the dependency dashboard",
+      "matchUpdateTypes": ["major"],
+      "dependencyDashboardApproval": true
+    },
+    {
+      "description": "One weekly PR for GitHub Actions",
+      "matchManagers": ["github-actions"],
+      "groupName": "github actions",
+      "schedule": ["before 6am on monday"]
+    }
+  ]
+}

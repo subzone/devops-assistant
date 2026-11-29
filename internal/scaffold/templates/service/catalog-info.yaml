@@ -1,0 +1,11 @@
+apiVersion: backstage.io/v1alpha1
+kind: Component
+metadata:
+  name: [[.Name]]
+  annotations:
+    argocd/app-selector: app.kubernetes.io/name=[[.Name]]
+    backstage.io/kubernetes-id: [[.Name]]
+spec:
+  type: service
+  lifecycle: production
+  owner: [[owner .Team]]

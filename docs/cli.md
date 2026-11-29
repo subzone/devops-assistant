@@ -26,6 +26,8 @@
 | Command | |
 |---|---|
 | `k8sh validate PATH [--strict] [--context C] [--json]` | the validation pipeline ([GitOps](gitops.md)) |
+| `k8sh scaffold list` | the template kinds and their parameters |
+| `k8sh scaffold <kind> [flags] [--dir D] [--dry-run] [--json]` | render `service`, `ci`, `promote` or `repo` into the working directory; new files only, existing ones are skipped ([Golden paths](golden-path.md)) |
 | `k8sh tui` | standalone terminal UI (Cluster, Argo CD, RCA, Lock) |
 | `k8sh tui --open` | open it in a new tmux/WezTerm/kitty pane or terminal window |
 | `k8sh workspace [claude args]` | Claude on the left, the TUI on the right (tmux) |

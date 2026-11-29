@@ -22,12 +22,13 @@ import (
 	"github.com/subzone/devops-assistant/internal/guard"
 	"github.com/subzone/devops-assistant/internal/kube"
 	"github.com/subzone/devops-assistant/internal/mcp"
+	"github.com/subzone/devops-assistant/internal/scaffold"
 	"github.com/subzone/devops-assistant/internal/settings"
 	"github.com/subzone/devops-assistant/internal/tui"
 	"github.com/subzone/devops-assistant/internal/validate"
 )
 
-var version = "0.6.1"
+var version = "0.7.0"
 
 const usage = `k8sh — GitOps-first Kubernetes operations with a destructive-action lock
 
@@ -58,6 +59,9 @@ Usage:
   k8sh doctor [--group G,..] [--plan] [--json]
                                    which tools each feature can use, and how to install the
                                    missing ones (looks only; installs nothing)
+  k8sh scaffold list | <kind> [flags] [--dir D] [--dry-run]
+                                   golden-path templates: service, ci, promote, repo
+                                   (writes new files only; never overwrites)
   k8sh audit [--tail N]            show the redacted audit log
   k8sh version
 `
@@ -67,6 +71,7 @@ func main() {
 		fmt.Fprint(os.Stderr, usage)
 		os.Exit(2)
 	}
+	scaffold.Version = version
 	home, err := config.EnsureHome()
 	must(err)
 	cfg, err := config.Load()
@@ -134,6 +139,8 @@ func main() {
 		statusline(ctx, home, cfg)
 	case "doctor":
 		runDoctor(ctx, os.Args[2:])
+	case "scaffold":
+		runScaffold(os.Args[2:])
 	case "audit":
 		fs := flag.NewFlagSet("audit", flag.ExitOnError)
 		n := fs.Int("tail", 50, "lines")

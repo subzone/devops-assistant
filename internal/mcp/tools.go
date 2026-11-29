@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"os"
 	"strings"
 	"time"
 
@@ -15,6 +16,7 @@ import (
 	"github.com/subzone/devops-assistant/internal/history"
 	"github.com/subzone/devops-assistant/internal/incident"
 	"github.com/subzone/devops-assistant/internal/kube"
+	"github.com/subzone/devops-assistant/internal/scaffold"
 	"github.com/subzone/devops-assistant/internal/validate"
 )
 
@@ -36,6 +38,8 @@ Rules you must follow:
 - rca_history says since when a problem exists and whether it happened before; fleet_status and
   security_overview are read-only overviews. incident_* tools keep incidents on this machine
   (title, severity, timeline); they never touch a cluster.
+- New services, CI pipelines, promotion and repo hygiene come from scaffold (fixed templates): preview
+  first (write=false), write only after the user agreed, then validate_manifests each overlay it lists.
 - When a command or scanner is missing, call doctor for the install command and offer it to the user;
   install only what they confirm (or point them to /devops-assistant:setup).`
 
@@ -279,6 +283,60 @@ func Register(s *Server, d Deps) {
 				o.DryRun = func(ctx context.Context, f string) (string, error) { return d.Kube.DryRunServer(ctx, c, f) }
 			}
 			return validate.Run(ctx, S(a, "path"), o)
+		})
+
+	s.Add(Tool{Name: "scaffold", Description: "Golden-path templates rendered the same way every time: service (Kustomize base + overlays per env, Argo CD Application per env with prune off, NetworkPolicy, PDB, HPA, optional ExternalSecret, Gateway API HTTPRoute, ServiceMonitor, PrometheusRule, Grafana dashboard, runbook, Backstage entry), ci (GitHub Actions: build, Trivy, push, SBOM, keyless cosign, PR pinning the digest in the first env), promote (workflow promoting one env's image to the next as a PR), repo (Renovate, pre-commit, CODEOWNERS, PR template, validate workflow). write=false (default) returns the files to show the user; write=true creates them inside the working directory and never overwrites (existing files are listed as skipped). Follow the repo's existing layout via apps_dir/clusters_dir. Then run validate_manifests on every path in validate.",
+		InputSchema: Obj(map[string]any{
+			"kind": map[string]any{"type": "string", "enum": []string{"service", "ci", "promote", "repo"}, "description": "template set"},
+			"name": Str("service name (DNS label)"), "image": Str("image registry/repository without tag, e.g. ghcr.io/acme/api"),
+			"tag": Str("initial tag (default 0.1.0; never latest)"), "port": Int("container port (default 8080)"),
+			"envs":      Str("environments in promotion order, comma-separated (default dev,staging,prod)"),
+			"namespace": Str("namespace (default: name)"), "repo_url": Str("GitOps repo URL for the Argo CD Applications"),
+			"project": Str("Argo CD project (default default)"), "clusters": Str("Argo CD destination per env: dev=dev-eu,prod=prod-eu (default in-cluster)"),
+			"health": Str("probe path (default /healthz)"), "metrics": Bool("add ServiceMonitor, PrometheusRule, dashboard"),
+			"metrics_path": Str("default /metrics"), "monitoring_namespace": Str("namespace of Prometheus (default monitoring)"),
+			"host": Str("public hostname; adds an HTTPRoute (non-prod envs get <env>.<host>)"), "gateway": Str("namespace/name of the Gateway (required with host)"),
+			"secret_store": Str("ClusterSecretStore name; adds an ExternalSecret"), "secret_key": Str("key in the store (default <namespace>/<name>)"),
+			"team": Str("owning GitHub @user or @org/team"), "apps_dir": Str("default apps"), "clusters_dir": Str("default clusters"),
+			"gitops_repo": Str("ci: owner/repo of a separate GitOps repo"), "build_dir": Str("ci: Docker build context (default .)"),
+			"dir":   Str("where to write, relative to the working directory (default .)"),
+			"write": Bool("create the files (default false: preview only)"),
+		}, "kind"),
+		Annotations: Annotations{Title: "Scaffold", DestructiveHint: false}},
+		func(ctx context.Context, a map[string]any) (any, error) {
+			p := scaffold.Params{Name: S(a, "name"), Image: S(a, "image"), Tag: S(a, "tag"), Port: I(a, "port", 0),
+				Envs: scaffold.SplitList(S(a, "envs")), Namespace: S(a, "namespace"), RepoURL: S(a, "repo_url"), Project: S(a, "project"),
+				Health: S(a, "health"), Metrics: B(a, "metrics", false), MetricsPath: S(a, "metrics_path"), MonitoringNS: S(a, "monitoring_namespace"),
+				Host: S(a, "host"), Gateway: S(a, "gateway"), SecretStore: S(a, "secret_store"), SecretKey: S(a, "secret_key"), Team: S(a, "team"),
+				AppsDir: S(a, "apps_dir"), ClustersDir: S(a, "clusters_dir"), GitOpsRepo: S(a, "gitops_repo"), BuildDir: S(a, "build_dir")}
+			m, err := scaffold.ParseClusters(S(a, "clusters"))
+			if err != nil {
+				return nil, err
+			}
+			p.Clusters = m
+			wd, err := os.Getwd()
+			if err != nil {
+				return nil, err
+			}
+			root, err := scaffold.Inside(wd, S(a, "dir"))
+			if err != nil {
+				return nil, err
+			}
+			r, err := scaffold.Render(S(a, "kind"), p, root)
+			if err != nil {
+				return nil, err
+			}
+			if !B(a, "write", false) {
+				return r, nil
+			}
+			if err := scaffold.Write(wd, S(a, "dir"), r); err != nil {
+				return nil, err
+			}
+			audit.Write(d.Home, audit.Record{Source: "mcp", Event: "scaffold", Outcome: "written", Detail: map[string]any{"kind": S(a, "kind"), "dir": root, "written": len(r.Written), "skipped": r.Skipped}})
+			for i := range r.Files {
+				r.Files[i].Content = ""
+			}
+			return r, nil
 		})
 
 	s.Add(Tool{Name: "doctor", Description: "Which external tools devops-assistant can use on this machine, per feature group (core, gitops, validate, iac, security, cloud, onprem, design, pane), with versions and the install command for each missing one. Looks only; installs nothing. Install only what the user picks, one command at a time, after they confirm (see /devops-assistant:setup).",

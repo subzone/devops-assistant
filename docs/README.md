@@ -11,6 +11,7 @@ GitOps-first DevOps for Claude Code: a live k8s pane, RCA and incidents, read-on
 | [k8s pane](k8s-pane.md) | `/k8s`: tabs, navigation, fleet, security, RCA history, monitoring, incidents, unlock, Steve |
 | [Analysis](analysis.md) | `/infra-security`, `/infra-inventory`, `/infra-costs`, `/k8s-costs`, `/onprem`: what each checks and returns |
 | [Design](design.md) | `/infra-design`: requirements → diagrams → WAF review → validated IaC, and where to see it |
+| [Golden paths](golden-path.md) | `/new-service`, `/promote`, `k8sh scaffold`: service templates, CI pipeline, promotion, Renovate and pre-commit |
 | [GitOps and validation](gitops.md) | `/deploy`, the validation pipeline, CI, Terraform/Crossplane reconciliation |
 | [Observability](observability.md) | Grafana and Prometheus MCP next to k8sh |
 | [CLI reference](cli.md) | every `k8sh` command |

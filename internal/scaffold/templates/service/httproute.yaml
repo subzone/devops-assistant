@@ -1,0 +1,18 @@
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: [[.Name]]
+spec:
+  parentRefs:
+    - name: [[gw .Gateway 1]]
+      namespace: [[gw .Gateway 0]]
+  hostnames:
+    - [[.Host]]
+  rules:
+    - matches:
+        - path:
+            type: PathPrefix
+            value: /
+      backendRefs:
+        - name: [[.Name]]
+          port: 80
